@@ -9,8 +9,8 @@ public class UsuarioService
     // Temporal: usuarios fijos hasta que haya BBDD.
     private static readonly List<Usuario> Usuarios = new()
     {
-        new Usuario("paxblete@gmail.com", "Administrador", EstadoActivo, new List<string> { "administrador" }),
-        new Usuario("paxblete@hotmail.com", "Lector", EstadoActivo, new List<string> { "lectura" })
+        new Usuario("paxblete@gmail.com", "Pablo Elena", EstadoActivo, new List<string> { "administrador" }),
+        new Usuario("paxblete@hotmail.com", "Juan Ramón", EstadoActivo, new List<string> { "lectura" })
     };
 
     public IReadOnlyList<Usuario> ObtenerTodos() => Usuarios;
