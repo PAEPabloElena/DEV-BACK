@@ -1,5 +1,9 @@
 ﻿# Repository Guidelines
 
+## Contexto del proyecto
+
+Antes de analizar o modificar el backend, lee `CONTEXTO.md` para conocer la arquitectura y el estado actual de sus funcionalidades.
+
 ## Project Structure & Module Organization
 
 The solution is `API Back END.slnx`; its ASP.NET Core Web API project is in `API Back END/`. `Program.cs` configures services and middleware, `Controllers/` contains API controllers, and `WeatherForecast.cs` is the sample response model. `appsettings*.json` holds environment configuration, `Properties/launchSettings.json` defines local launch profiles, and `API Back END.http` contains a sample request. Build output and restored packages are under `bin/` and `obj/`; do not edit generated files.
