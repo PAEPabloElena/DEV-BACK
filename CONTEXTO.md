@@ -2,7 +2,9 @@
 
 ## Propósito y estructura
 
-Solución ASP.NET Core Web API en `API Back END.slnx`, con un único proyecto (`API Back END/API Back END.csproj`) que apunta a .NET 10. El espacio de nombres raíz es `API_Back_END`; los controladores están en `API Back END/Controllers/`. La aplicación configura servicios y middleware en `Program.cs`.
+Solución ASP.NET Core Web API en `API Back END.slnx`, con el proyecto web (`API Back END/API Back END.csproj`) y la biblioteca `API Back END.Infrastructure/`, ambos en .NET 10. El espacio de nombres raíz de la API es `API_Back_END`; los controladores están en `API Back END/Controllers/`. La aplicación configura servicios y middleware en `Program.cs`.
+
+`API Back END.Infrastructure` contiene el modelo EF Core inicial para SQL Server: `AppDbContext`, entidades de usuarios, roles, permisos y sus relaciones, además del método `AddInfrastructure` para registrar el contexto cuando haya una cadena `ConnectionStrings:SqlServer`. La API referencia este proyecto, pero aún no llama a `AddInfrastructure`; no existe cadena de conexión, migración ni base de datos configurada. El modelo es una base inicial y deberá ajustarse a los requisitos reales.
 
 ## Funcionalidad actual
 

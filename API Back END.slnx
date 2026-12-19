@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="API Back END/API Back END.csproj" />
+  <Project Path="API Back END.Infrastructure/API Back END.Infrastructure.csproj" />
 </Solution>
