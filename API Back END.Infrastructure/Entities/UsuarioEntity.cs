@@ -1,6 +1,6 @@
 namespace API_Back_END.Infrastructure.Entities;
 
-public class UsuarioEntity
+public class UsuarioEntity : ControlEdicionEntity
 {
     public int Id { get; set; }
     public string Email { get; set; } = string.Empty;

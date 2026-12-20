@@ -1,6 +1,6 @@
 namespace API_Back_END.Infrastructure.Entities;
 
-public class UsuarioRolEntity
+public class UsuarioRolEntity : ControlEdicionEntity
 {
     public int UsuarioId { get; set; }
     public UsuarioEntity Usuario { get; set; } = null!;

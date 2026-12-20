@@ -1,6 +1,6 @@
 namespace API_Back_END.Infrastructure.Entities;
 
-public class PermisoEntity
+public class PermisoEntity : ControlEdicionEntity
 {
     public int Id { get; set; }
     public string Codigo { get; set; } = string.Empty;

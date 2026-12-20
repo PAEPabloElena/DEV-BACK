@@ -1,0 +1,243 @@
+/*
+   Base inicial para API Back END.Infrastructure/AppDbContext.
+   Seguro para volver a ejecutar: no elimina datos y solo inserta filas ausentes.
+*/
+IF DB_ID(N'API_Back_END') IS NULL
+BEGIN
+    CREATE DATABASE [API_Back_END];
+END;
+GO
+
+USE [API_Back_END];
+GO
+
+SET XACT_ABORT ON;
+GO
+
+IF OBJECT_ID(N'dbo.Usuarios', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Usuarios
+    (
+        Id int IDENTITY(1,1) NOT NULL CONSTRAINT PK_Usuarios PRIMARY KEY,
+        Email nvarchar(320) NOT NULL,
+        Nombre nvarchar(150) NOT NULL,
+        Estado nvarchar(30) NOT NULL,
+        PasswordHash nvarchar(500) NOT NULL,
+        FechaInsercion datetime2(7) NOT NULL CONSTRAINT DF_Usuarios_FechaInsercion DEFAULT SYSUTCDATETIME(),
+        FechaModificacion datetime2(7) NOT NULL CONSTRAINT DF_Usuarios_FechaModificacion DEFAULT SYSUTCDATETIME(),
+        UsuarioCreacion nvarchar(256) NOT NULL CONSTRAINT DF_Usuarios_UsuarioCreacion DEFAULT SUSER_SNAME(),
+        UsuarioModificacion nvarchar(256) NOT NULL CONSTRAINT DF_Usuarios_UsuarioModificacion DEFAULT SUSER_SNAME()
+    );
+    CREATE UNIQUE INDEX IX_Usuarios_Email ON dbo.Usuarios (Email);
+END;
+GO
+
+IF OBJECT_ID(N'dbo.Roles', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Roles
+    (
+        Id int IDENTITY(1,1) NOT NULL CONSTRAINT PK_Roles PRIMARY KEY,
+        Nombre nvarchar(80) NOT NULL,
+        FechaInsercion datetime2(7) NOT NULL CONSTRAINT DF_Roles_FechaInsercion DEFAULT SYSUTCDATETIME(),
+        FechaModificacion datetime2(7) NOT NULL CONSTRAINT DF_Roles_FechaModificacion DEFAULT SYSUTCDATETIME(),
+        UsuarioCreacion nvarchar(256) NOT NULL CONSTRAINT DF_Roles_UsuarioCreacion DEFAULT SUSER_SNAME(),
+        UsuarioModificacion nvarchar(256) NOT NULL CONSTRAINT DF_Roles_UsuarioModificacion DEFAULT SUSER_SNAME()
+    );
+    CREATE UNIQUE INDEX IX_Roles_Nombre ON dbo.Roles (Nombre);
+END;
+GO
+
+IF OBJECT_ID(N'dbo.Permisos', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Permisos
+    (
+        Id int IDENTITY(1,1) NOT NULL CONSTRAINT PK_Permisos PRIMARY KEY,
+        Codigo nvarchar(100) NOT NULL,
+        FechaInsercion datetime2(7) NOT NULL CONSTRAINT DF_Permisos_FechaInsercion DEFAULT SYSUTCDATETIME(),
+        FechaModificacion datetime2(7) NOT NULL CONSTRAINT DF_Permisos_FechaModificacion DEFAULT SYSUTCDATETIME(),
+        UsuarioCreacion nvarchar(256) NOT NULL CONSTRAINT DF_Permisos_UsuarioCreacion DEFAULT SUSER_SNAME(),
+        UsuarioModificacion nvarchar(256) NOT NULL CONSTRAINT DF_Permisos_UsuarioModificacion DEFAULT SUSER_SNAME()
+    );
+    CREATE UNIQUE INDEX IX_Permisos_Codigo ON dbo.Permisos (Codigo);
+END;
+GO
+
+IF OBJECT_ID(N'dbo.UsuariosRoles', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.UsuariosRoles
+    (
+        UsuarioId int NOT NULL,
+        RolId int NOT NULL,
+        FechaInsercion datetime2(7) NOT NULL CONSTRAINT DF_UsuariosRoles_FechaInsercion DEFAULT SYSUTCDATETIME(),
+        FechaModificacion datetime2(7) NOT NULL CONSTRAINT DF_UsuariosRoles_FechaModificacion DEFAULT SYSUTCDATETIME(),
+        UsuarioCreacion nvarchar(256) NOT NULL CONSTRAINT DF_UsuariosRoles_UsuarioCreacion DEFAULT SUSER_SNAME(),
+        UsuarioModificacion nvarchar(256) NOT NULL CONSTRAINT DF_UsuariosRoles_UsuarioModificacion DEFAULT SUSER_SNAME(),
+        CONSTRAINT PK_UsuariosRoles PRIMARY KEY (UsuarioId, RolId),
+        CONSTRAINT FK_UsuariosRoles_Usuarios_UsuarioId FOREIGN KEY (UsuarioId)
+            REFERENCES dbo.Usuarios (Id) ON DELETE CASCADE,
+        CONSTRAINT FK_UsuariosRoles_Roles_RolId FOREIGN KEY (RolId)
+            REFERENCES dbo.Roles (Id) ON DELETE CASCADE
+    );
+END;
+GO
+
+IF OBJECT_ID(N'dbo.RolesPermisos', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.RolesPermisos
+    (
+        RolId int NOT NULL,
+        PermisoId int NOT NULL,
+        FechaInsercion datetime2(7) NOT NULL CONSTRAINT DF_RolesPermisos_FechaInsercion DEFAULT SYSUTCDATETIME(),
+        FechaModificacion datetime2(7) NOT NULL CONSTRAINT DF_RolesPermisos_FechaModificacion DEFAULT SYSUTCDATETIME(),
+        UsuarioCreacion nvarchar(256) NOT NULL CONSTRAINT DF_RolesPermisos_UsuarioCreacion DEFAULT SUSER_SNAME(),
+        UsuarioModificacion nvarchar(256) NOT NULL CONSTRAINT DF_RolesPermisos_UsuarioModificacion DEFAULT SUSER_SNAME(),
+        CONSTRAINT PK_RolesPermisos PRIMARY KEY (RolId, PermisoId),
+        CONSTRAINT FK_RolesPermisos_Roles_RolId FOREIGN KEY (RolId)
+            REFERENCES dbo.Roles (Id) ON DELETE CASCADE,
+        CONSTRAINT FK_RolesPermisos_Permisos_PermisoId FOREIGN KEY (PermisoId)
+            REFERENCES dbo.Permisos (Id) ON DELETE CASCADE
+    );
+END;
+GO
+
+IF OBJECT_ID(N'dbo.Menus', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Menus
+    (
+        Id nvarchar(80) NOT NULL CONSTRAINT PK_Menus PRIMARY KEY,
+        Nombre nvarchar(150) NOT NULL,
+        Ruta nvarchar(300) NOT NULL,
+        Orden int NOT NULL,
+        FechaInsercion datetime2(7) NOT NULL CONSTRAINT DF_Menus_FechaInsercion DEFAULT SYSUTCDATETIME(),
+        FechaModificacion datetime2(7) NOT NULL CONSTRAINT DF_Menus_FechaModificacion DEFAULT SYSUTCDATETIME(),
+        UsuarioCreacion nvarchar(256) NOT NULL CONSTRAINT DF_Menus_UsuarioCreacion DEFAULT SUSER_SNAME(),
+        UsuarioModificacion nvarchar(256) NOT NULL CONSTRAINT DF_Menus_UsuarioModificacion DEFAULT SUSER_SNAME()
+    );
+END;
+GO
+
+IF OBJECT_ID(N'dbo.MenusSub', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.MenusSub
+    (
+        MenuId nvarchar(80) NOT NULL,
+        Id nvarchar(80) NOT NULL,
+        Nombre nvarchar(150) NOT NULL,
+        Ruta nvarchar(300) NOT NULL,
+        Pantalla nvarchar(100) NOT NULL,
+        Orden int NOT NULL,
+        FechaInsercion datetime2(7) NOT NULL CONSTRAINT DF_MenusSub_FechaInsercion DEFAULT SYSUTCDATETIME(),
+        FechaModificacion datetime2(7) NOT NULL CONSTRAINT DF_MenusSub_FechaModificacion DEFAULT SYSUTCDATETIME(),
+        UsuarioCreacion nvarchar(256) NOT NULL CONSTRAINT DF_MenusSub_UsuarioCreacion DEFAULT SUSER_SNAME(),
+        UsuarioModificacion nvarchar(256) NOT NULL CONSTRAINT DF_MenusSub_UsuarioModificacion DEFAULT SUSER_SNAME(),
+        CONSTRAINT PK_MenusSub PRIMARY KEY (MenuId, Id),
+        CONSTRAINT FK_MenusSub_Menus_MenuId FOREIGN KEY (MenuId)
+            REFERENCES dbo.Menus (Id) ON DELETE CASCADE
+    );
+END;
+GO
+
+/* Roles definidos actualmente en API Back END/Permisos.cs. */
+INSERT INTO dbo.Roles (Nombre)
+SELECT origen.Nombre
+FROM (VALUES (N'administrador'), (N'lectura')) AS origen(Nombre)
+WHERE NOT EXISTS (SELECT 1 FROM dbo.Roles existente WHERE existente.Nombre = origen.Nombre);
+
+/* Permisos definidos actualmente en API Back END/Permisos.cs. */
+INSERT INTO dbo.Permisos (Codigo)
+SELECT origen.Codigo
+FROM (VALUES
+    (N'usuarios.leer'),
+    (N'usuarios.crear'),
+    (N'usuarios.editar'),
+    (N'usuarios.eliminar'),
+    (N'roles.leer')
+) AS origen(Codigo)
+WHERE NOT EXISTS (SELECT 1 FROM dbo.Permisos existente WHERE existente.Codigo = origen.Codigo);
+
+/* Asociación actual de permisos por rol: administrador tiene todos; lectura solo lectura de usuarios y roles. */
+INSERT INTO dbo.RolesPermisos (RolId, PermisoId)
+SELECT rol.Id, permiso.Id
+FROM dbo.Roles AS rol
+CROSS JOIN dbo.Permisos AS permiso
+WHERE rol.Nombre = N'administrador'
+  AND NOT EXISTS
+  (
+      SELECT 1 FROM dbo.RolesPermisos existente
+      WHERE existente.RolId = rol.Id AND existente.PermisoId = permiso.Id
+  );
+
+INSERT INTO dbo.RolesPermisos (RolId, PermisoId)
+SELECT rol.Id, permiso.Id
+FROM dbo.Roles AS rol
+JOIN dbo.Permisos AS permiso ON permiso.Codigo IN (N'usuarios.leer', N'roles.leer')
+WHERE rol.Nombre = N'lectura'
+  AND NOT EXISTS
+  (
+      SELECT 1 FROM dbo.RolesPermisos existente
+      WHERE existente.RolId = rol.Id AND existente.PermisoId = permiso.Id
+  );
+
+/*
+   La API actual no valida ni define contraseñas. El marcador no es un hash válido y
+   no sirve para iniciar sesión; reemplazarlo por un hash seguro antes de conectar
+   el login a esta base de datos.
+*/
+INSERT INTO dbo.Usuarios (Email, Nombre, Estado, PasswordHash)
+SELECT origen.Email, origen.Nombre, N'Activo', N'PENDIENTE_GENERAR_HASH'
+FROM (VALUES
+    (N'paxblete@gmail.com', N'Pablo Elena'),
+    (N'paxblete@hotmail.com', N'Juan Ramón')
+) AS origen(Email, Nombre)
+WHERE NOT EXISTS
+(
+    SELECT 1 FROM dbo.Usuarios existente WHERE existente.Email = origen.Email
+);
+
+/* Asignación de roles de los usuarios de ejemplo actuales. */
+INSERT INTO dbo.UsuariosRoles (UsuarioId, RolId)
+SELECT usuario.Id, rol.Id
+FROM dbo.Usuarios AS usuario
+JOIN dbo.Roles AS rol
+    ON (usuario.Email = N'paxblete@gmail.com' AND rol.Nombre = N'administrador')
+    OR (usuario.Email = N'paxblete@hotmail.com' AND rol.Nombre = N'lectura')
+WHERE NOT EXISTS
+(
+    SELECT 1 FROM dbo.UsuariosRoles existente
+    WHERE existente.UsuarioId = usuario.Id AND existente.RolId = rol.Id
+);
+GO
+
+/* Elementos y submenús definidos actualmente en MenuController.cs. */
+INSERT INTO dbo.Menus (Id, Nombre, Ruta, Orden)
+SELECT origen.Id, origen.Nombre, origen.Ruta, origen.Orden
+FROM (VALUES
+    (N'inicio', N'Inicio', N'/inicio', 1),
+    (N'administracion', N'Administración', N'/administracion', 2)
+) AS origen(Id, Nombre, Ruta, Orden)
+WHERE NOT EXISTS (SELECT 1 FROM dbo.Menus existente WHERE existente.Id = origen.Id);
+
+INSERT INTO dbo.MenusSub (MenuId, Id, Nombre, Ruta, Pantalla, Orden)
+SELECT origen.MenuId, origen.Id, origen.Nombre, origen.Ruta, origen.Pantalla, origen.Orden
+FROM (VALUES
+    (N'administracion', N'usuarios', N'Usuarios', N'/administracion/usuarios', N'users', 1),
+    (N'inicio', N'usuarios', N'Inicio', N'', N'index', 1)
+) AS origen(MenuId, Id, Nombre, Ruta, Pantalla, Orden)
+WHERE NOT EXISTS
+(
+    SELECT 1 FROM dbo.MenusSub existente
+    WHERE existente.MenuId = origen.MenuId AND existente.Id = origen.Id
+);
+GO
+
+/* Resumen de los datos iniciales cargados. */
+SELECT N'Usuarios' AS Tabla, COUNT_BIG(*) AS Filas FROM dbo.Usuarios
+UNION ALL SELECT N'Roles', COUNT_BIG(*) FROM dbo.Roles
+UNION ALL SELECT N'Permisos', COUNT_BIG(*) FROM dbo.Permisos
+UNION ALL SELECT N'UsuariosRoles', COUNT_BIG(*) FROM dbo.UsuariosRoles
+UNION ALL SELECT N'RolesPermisos', COUNT_BIG(*) FROM dbo.RolesPermisos;
+GO
+
+SELECT N'Menus' AS Tabla, COUNT_BIG(*) AS Filas FROM dbo.Menus
+UNION ALL SELECT N'MenusSub', COUNT_BIG(*) FROM dbo.MenusSub;
+GO
