@@ -31,6 +31,8 @@ There is no test suite yet. When adding tests, create a dedicated test project i
 
 Git history is not available in this checkout, so no established commit format can be confirmed. Use short imperative commit subjects. Pull requests should explain the API or configuration change, summarize validation performed, link related issues, and include request/response examples for endpoint changes.
 
+Do not push or otherwise publish commits or changes to GitHub unless the user explicitly authorizes the upload. Treat this rule as persistent for this repository; a request to commit locally does not authorize a push.
+
 ## Security & Configuration Tips
 
 Keep secrets out of committed `appsettings*.json` files; use .NET user secrets or environment variables for local credentials. Review environment-specific settings before deployment.
