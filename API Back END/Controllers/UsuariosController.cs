@@ -5,20 +5,44 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace API_Back_END.Controllers;
 
-public sealed record CrearUsuarioRequest(
-    [property: Required, EmailAddress, StringLength(320)] string Email,
-    [property: Required, StringLength(150)] string Nombre,
-    [property: Required, MinLength(12), MaxLength(128)] string Password,
-    [property: Required, RegularExpression("^(Activo|Inactivo)$")] string Estado,
-    [property: Required, MinLength(1), MaxLength(20)] List<string> Roles);
+public sealed class CrearUsuarioRequest
+{
+    [Required, EmailAddress, StringLength(320)]
+    public string Email { get; init; } = string.Empty;
 
-public sealed record ActualizarUsuarioRequest(
-    [property: Required, StringLength(150)] string Nombre,
-    [property: MaxLength(128)] string? Password,
-    [property: Required, RegularExpression("^(Activo|Inactivo)$")] string Estado,
-    [property: Required, MinLength(1), MaxLength(20)] List<string> Roles);
+    [Required, StringLength(150)]
+    public string Nombre { get; init; } = string.Empty;
 
-public sealed record CambiarPasswordRequest([property: Required, MinLength(12), MaxLength(128)] string Password);
+    [Required, MinLength(12), MaxLength(128)]
+    public string Password { get; init; } = string.Empty;
+
+    [Required, RegularExpression("^(Activo|Inactivo)$")]
+    public string Estado { get; init; } = string.Empty;
+
+    [Required, MinLength(1), MaxLength(20)]
+    public List<string> Roles { get; init; } = [];
+}
+
+public sealed class ActualizarUsuarioRequest
+{
+    [Required, StringLength(150)]
+    public string Nombre { get; init; } = string.Empty;
+
+    [MaxLength(128)]
+    public string? Password { get; init; }
+
+    [Required, RegularExpression("^(Activo|Inactivo)$")]
+    public string Estado { get; init; } = string.Empty;
+
+    [Required, MinLength(1), MaxLength(20)]
+    public List<string> Roles { get; init; } = [];
+}
+
+public sealed class CambiarPasswordRequest
+{
+    [Required, MinLength(12), MaxLength(128)]
+    public string Password { get; init; } = string.Empty;
+}
 
 [ApiController]
 [Route("api/[controller]")]
