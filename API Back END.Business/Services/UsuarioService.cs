@@ -91,6 +91,20 @@ public sealed class UsuarioService(AppDbContext dbContext) : IUsuarioService
         return true;
     }
 
+    public async Task<ResultadoEstado> CambiarPasswordAsync(string email, string password, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(password))
+            return ResultadoEstado.DatosInvalidos;
+
+        var usuario = await dbContext.Usuarios.FirstOrDefaultAsync(entidad => entidad.Email == email, cancellationToken);
+        if (usuario is null)
+            return ResultadoEstado.NoEncontrado;
+
+        usuario.PasswordHash = PasswordHashService.Crear(password);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return ResultadoEstado.Correcto;
+    }
+
     private async Task<List<RolEntity>?> ObtenerRolesSolicitados(IEnumerable<string>? nombres, CancellationToken cancellationToken)
     {
         var solicitados = (nombres ?? []).Where(nombre => !string.IsNullOrWhiteSpace(nombre))

@@ -6,6 +6,7 @@ namespace API_Back_END.Controllers;
 
 public sealed record CrearUsuarioRequest(string Email, string Nombre, string Password, string Estado, List<string> Roles);
 public sealed record ActualizarUsuarioRequest(string Nombre, string? Password, string Estado, List<string> Roles);
+public sealed record CambiarPasswordRequest(string Password);
 
 [ApiController]
 [Route("api/[controller]")]
@@ -41,6 +42,22 @@ public class UsuariosController(IUsuarioService usuarios) : ControllerBase
             ResultadoEstado.Correcto => Ok(resultado.Valor),
             ResultadoEstado.NoEncontrado => NotFound(),
             _ => BadRequest(new { mensaje = resultado.Mensaje })
+        };
+    }
+
+    [Authorize(Policy = Permisos.UsuariosEditar)]
+    [HttpPut("{email}/password")]
+    public async Task<IActionResult> CambiarPassword(
+        string email,
+        [FromBody] CambiarPasswordRequest request,
+        CancellationToken cancellationToken)
+    {
+        var resultado = await usuarios.CambiarPasswordAsync(email, request.Password, cancellationToken);
+        return resultado switch
+        {
+            ResultadoEstado.Correcto => NoContent(),
+            ResultadoEstado.NoEncontrado => NotFound(),
+            _ => BadRequest(new { mensaje = "La contraseña es obligatoria." })
         };
     }
 
