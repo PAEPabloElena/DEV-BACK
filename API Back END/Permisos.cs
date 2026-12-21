@@ -7,6 +7,7 @@ public static class Permisos
     public const string UsuariosEditar = "usuarios.editar";
     public const string UsuariosEliminar = "usuarios.eliminar";
     public const string RolesLeer = "roles.leer";
+    public const string UsuariosRolesAsignar = "usuarios.roles.asignar";
 
     public static readonly string[] Todos =
     {

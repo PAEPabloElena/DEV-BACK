@@ -9,7 +9,7 @@ Solución ASP.NET Core Web API en `API Back END.slnx`, con tres proyectos .NET 1
 ## Funcionalidad actual
 
 - `AuthController` (`/api/auth`): `POST /login` consulta usuario, roles y permisos en SQL Server, valida el hash de contraseña y emite un JWT; `GET /me` y `GET /permiso/{permiso}` consultan el estado vigente en la base.
-- `UsuariosController` (`/api/usuarios`): lista, crea, edita y borra mediante Business e Infrastructure. La creación requiere contraseña y solo guarda un hash PBKDF2; al editar, la contraseña es opcional.
+- `UsuariosController` (`/api/usuarios`): lista, crea, edita, cambia contraseña y borra mediante Business e Infrastructure. Los DTOs validan los datos; solo el rol `administrador` puede asignar roles.
 - `RolesController` (`/api/roles`): lee roles y permisos desde SQL Server.
 - `MenuController` (`/api/menu`): lee menús y submenús desde las tablas `Menus` y `MenusSub`.
 - `Permisos` conserva los códigos registrados como políticas de autorización; roles y permisos efectivos se obtienen de la base de datos.
@@ -17,16 +17,17 @@ Solución ASP.NET Core Web API en `API Back END.slnx`, con tres proyectos .NET 1
 
 ## Autenticación y configuración
 
-`Program.cs` requiere usuario autenticado globalmente para los controladores, salvo acciones marcadas `[AllowAnonymous]`, y registra políticas basadas en el claim `permiso`. JWT valida emisor, audiencia, caducidad y firma. En desarrollo se publica OpenAPI y Swagger UI.
+`Program.cs` requiere autenticación globalmente, salvo acciones marcadas `[AllowAnonymous]`, y registra políticas basadas en permisos y roles. JWT valida emisor, audiencia, firma, algoritmo y expiración; su duración máxima es 15 minutos. HTTPS se redirige y HSTS se activa fuera de desarrollo. CORS solo permite los orígenes configurados en `Cors:AllowedOrigins`; en desarrollo se permiten los orígenes Angular locales en el puerto 4200. El login limita solicitudes por IP y bloquea temporalmente cuentas tras cinco fallos en 15 minutos. En desarrollo se publica OpenAPI y Swagger UI.
 
 La clave JWT se lee de `Jwt:Key`; `TokenService.ObtenerClave` exige al menos 32 caracteres y falla si falta. No se debe guardar la clave en `appsettings*.json`: usar user-secrets o la variable `Jwt__Key`. Emisor, audiencia y duración se configuran con `Jwt:Issuer`, `Jwt:Audience` y `Jwt:ExpiresMinutes`. El proyecto tiene `UserSecretsId` configurado.
 
 ## Límites que deben tenerse presentes
 
-- El login valida `PasswordHash` con PBKDF2-SHA256. Los dos usuarios iniciales tienen hashes de credenciales temporales de desarrollo; cámbialas antes de usar la API en un entorno real. Los usuarios nuevos creados por la API requieren contraseña y reciben un hash.
+- Las contraseñas nuevas usan `PasswordHasher<TUser>` de ASP.NET Core. Los hashes PBKDF2-SHA256 existentes se aceptan durante la transición y se migran al formato de `PasswordHasher` cuando el usuario inicia sesión correctamente. Las contraseñas iniciales son temporales de desarrollo; cámbialas antes de usar la API en un entorno real.
 - Los endpoints protegidos requieren un JWT con el permiso correspondiente. Para probar creación, edición o borrado hace falta una cuenta con contraseña configurada y el permiso del token.
 - El CRUD de usuarios y las consultas de roles, permisos, menús y submenús usan la base de datos configurada en `ConnectionStrings:SqlServer`.
 - El filtro global exige autenticación; `MenuController` no declara una política de autorización específica.
+- No hay refresh tokens. Los clientes deben volver a iniciar sesión al expirar el token; un token emitido sigue siendo válido como máximo 15 minutos aunque se cambien permisos en la base.
 - `API Back END.http` contiene ejemplos de login y operaciones CRUD de usuarios.
 - No se encontró un proyecto de pruebas.
 

@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using API_Back_END.Security;
 using API_Back_END.Business.Services;
 
 namespace API_Back_END.Controllers;
@@ -12,23 +14,36 @@ public class AuthController : ControllerBase
 {
     private readonly TokenService _tokenService;
     private readonly IAuthService _authService;
+    private readonly LoginAttemptLimiter _loginAttemptLimiter;
 
-    public AuthController(TokenService tokenService, IAuthService authService)
+    public AuthController(TokenService tokenService, IAuthService authService, LoginAttemptLimiter loginAttemptLimiter)
     {
         _tokenService = tokenService;
         _authService = authService;
+        _loginAttemptLimiter = loginAttemptLimiter;
     }
 
     [AllowAnonymous]
+    [EnableRateLimiting("login-by-ip")]
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequest request, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.Usuario) || string.IsNullOrWhiteSpace(request.Password))
             return Unauthorized(new { mensaje = "Usuario no autorizado" });
 
+        if (request.Usuario.Length > 320 || request.Password.Length > 128)
+            return Unauthorized(new { mensaje = "Usuario no autorizado" });
+        if (_loginAttemptLimiter.EstaBloqueada(request.Usuario))
+            return StatusCode(StatusCodes.Status429TooManyRequests,
+                new { mensaje = "Demasiados intentos. Prueba más tarde." });
+
         var sesion = await _authService.AutenticarAsync(request.Usuario.Trim(), request.Password, cancellationToken);
         if (sesion is null)
+        {
+            _loginAttemptLimiter.RegistrarFallo(request.Usuario);
             return Unauthorized(new { mensaje = "Usuario no autorizado" });
+        }
+        _loginAttemptLimiter.RegistrarExito(request.Usuario);
         var (token, caduca) = _tokenService.Generar(sesion.Email, sesion.Roles, sesion.Permisos);
         var usuario = sesion.Email;
         var roles = sesion.Roles;

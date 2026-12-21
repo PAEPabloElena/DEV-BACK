@@ -16,15 +16,19 @@ public class TokenService
     public static SymmetricSecurityKey ObtenerClave(IConfiguration config)
     {
         var key = config["Jwt:Key"];
-        if (string.IsNullOrWhiteSpace(key) || key.Length < 32)
+        if (string.IsNullOrWhiteSpace(key) || Encoding.UTF8.GetByteCount(key) < 32)
             throw new InvalidOperationException("Falta Jwt:Key (mínimo 32 caracteres). Configúrala con user-secrets o variable de entorno.");
         return new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key));
     }
 
     public (string Token, DateTime Caduca) Generar(string usuario, IEnumerable<string> roles, IEnumerable<string> permisos)
     {
-        var caduca = DateTime.UtcNow.AddMinutes(_config.GetValue("Jwt:ExpiresMinutes", 60));
-        var claims = new List<Claim> { new(ClaimTypes.Name, usuario) };
+        var caduca = DateTime.UtcNow.AddMinutes(_config.GetValue("Jwt:ExpiresMinutes", 15));
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.Name, usuario),
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N"))
+        };
         claims.AddRange(roles.Select(r => new Claim(ClaimTypes.Role, r)));
         claims.AddRange(permisos.Select(p => new Claim(ClaimPermiso, p)));
 

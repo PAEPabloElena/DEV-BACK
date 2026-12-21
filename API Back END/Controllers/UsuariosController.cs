@@ -1,12 +1,24 @@
 using API_Back_END.Business.Services;
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace API_Back_END.Controllers;
 
-public sealed record CrearUsuarioRequest(string Email, string Nombre, string Password, string Estado, List<string> Roles);
-public sealed record ActualizarUsuarioRequest(string Nombre, string? Password, string Estado, List<string> Roles);
-public sealed record CambiarPasswordRequest(string Password);
+public sealed record CrearUsuarioRequest(
+    [property: Required, EmailAddress, StringLength(320)] string Email,
+    [property: Required, StringLength(150)] string Nombre,
+    [property: Required, MinLength(12), MaxLength(128)] string Password,
+    [property: Required, RegularExpression("^(Activo|Inactivo)$")] string Estado,
+    [property: Required, MinLength(1), MaxLength(20)] List<string> Roles);
+
+public sealed record ActualizarUsuarioRequest(
+    [property: Required, StringLength(150)] string Nombre,
+    [property: MaxLength(128)] string? Password,
+    [property: Required, RegularExpression("^(Activo|Inactivo)$")] string Estado,
+    [property: Required, MinLength(1), MaxLength(20)] List<string> Roles);
+
+public sealed record CambiarPasswordRequest([property: Required, MinLength(12), MaxLength(128)] string Password);
 
 [ApiController]
 [Route("api/[controller]")]
@@ -18,6 +30,7 @@ public class UsuariosController(IUsuarioService usuarios) : ControllerBase
         Ok(await usuarios.ObtenerTodosAsync(cancellationToken));
 
     [Authorize(Policy = Permisos.UsuariosCrear)]
+    [Authorize(Policy = Permisos.UsuariosRolesAsignar)]
     [HttpPost]
     public async Task<IActionResult> Post([FromBody] CrearUsuarioRequest request, CancellationToken cancellationToken)
     {
@@ -32,6 +45,7 @@ public class UsuariosController(IUsuarioService usuarios) : ControllerBase
     }
 
     [Authorize(Policy = Permisos.UsuariosEditar)]
+    [Authorize(Policy = Permisos.UsuariosRolesAsignar)]
     [HttpPut("{email}")]
     public async Task<IActionResult> Put(string email, [FromBody] ActualizarUsuarioRequest request, CancellationToken cancellationToken)
     {

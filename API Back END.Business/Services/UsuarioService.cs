@@ -1,10 +1,14 @@
 using API_Back_END.Infrastructure.Data;
 using API_Back_END.Infrastructure.Entities;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
 
 namespace API_Back_END.Business.Services;
 
-public sealed class UsuarioService(AppDbContext dbContext) : IUsuarioService
+public sealed class UsuarioService(
+    AppDbContext dbContext,
+    IPasswordHasher<UsuarioEntity> passwordHasher) : IUsuarioService
 {
     public const string EstadoActivo = "Activo";
 
@@ -27,8 +31,9 @@ public sealed class UsuarioService(AppDbContext dbContext) : IUsuarioService
     public async Task<Resultado<Usuario>> CrearAsync(CrearUsuario solicitud, CancellationToken cancellationToken = default)
     {
         var email = solicitud.Email.Trim();
-        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(solicitud.Nombre) ||
-            string.IsNullOrWhiteSpace(solicitud.Password) || string.IsNullOrWhiteSpace(solicitud.Estado))
+        if (!new EmailAddressAttribute().IsValid(email) || email.Length > 320 ||
+            string.IsNullOrWhiteSpace(solicitud.Nombre) || solicitud.Nombre.Length > 150 ||
+            !PasswordValida(solicitud.Password) || !EstadoValido(solicitud.Estado))
             return new(ResultadoEstado.DatosInvalidos, Mensaje: "Email, nombre, contraseña y estado son obligatorios.");
 
         if (await dbContext.Usuarios.AnyAsync(usuario => usuario.Email == email, cancellationToken))
@@ -42,10 +47,10 @@ public sealed class UsuarioService(AppDbContext dbContext) : IUsuarioService
         {
             Email = email,
             Nombre = solicitud.Nombre.Trim(),
-            Estado = solicitud.Estado.Trim(),
-            PasswordHash = PasswordHashService.Crear(solicitud.Password),
+            Estado = NormalizarEstado(solicitud.Estado),
             Roles = roles.Select(rol => new UsuarioRolEntity { Rol = rol }).ToList()
         };
+        usuario.PasswordHash = passwordHasher.HashPassword(usuario, solicitud.Password);
         dbContext.Usuarios.Add(usuario);
         await dbContext.SaveChangesAsync(cancellationToken);
         return new(ResultadoEstado.Correcto, Mapear(usuario));
@@ -58,7 +63,9 @@ public sealed class UsuarioService(AppDbContext dbContext) : IUsuarioService
             .FirstOrDefaultAsync(entidad => entidad.Email == email, cancellationToken);
         if (usuario is null)
             return new(ResultadoEstado.NoEncontrado);
-        if (string.IsNullOrWhiteSpace(solicitud.Nombre) || string.IsNullOrWhiteSpace(solicitud.Estado))
+        if (string.IsNullOrWhiteSpace(solicitud.Nombre) || solicitud.Nombre.Length > 150 ||
+            !EstadoValido(solicitud.Estado) ||
+            (solicitud.Password is not null && solicitud.Password.Length > 0 && !PasswordValida(solicitud.Password)))
             return new(ResultadoEstado.DatosInvalidos, Mensaje: "Nombre y estado son obligatorios.");
 
         var roles = await ObtenerRolesSolicitados(solicitud.Roles, cancellationToken);
@@ -66,9 +73,9 @@ public sealed class UsuarioService(AppDbContext dbContext) : IUsuarioService
             return new(ResultadoEstado.DatosInvalidos, Mensaje: "Uno o más roles no existen.");
 
         usuario.Nombre = solicitud.Nombre.Trim();
-        usuario.Estado = solicitud.Estado.Trim();
+        usuario.Estado = NormalizarEstado(solicitud.Estado);
         if (!string.IsNullOrWhiteSpace(solicitud.Password))
-            usuario.PasswordHash = PasswordHashService.Crear(solicitud.Password);
+            usuario.PasswordHash = passwordHasher.HashPassword(usuario, solicitud.Password);
 
         var idsSolicitados = roles.Select(rol => rol.Id).ToHashSet();
         var relacionesAEliminar = usuario.Roles.Where(usuarioRol => !idsSolicitados.Contains(usuarioRol.RolId)).ToList();
@@ -93,27 +100,40 @@ public sealed class UsuarioService(AppDbContext dbContext) : IUsuarioService
 
     public async Task<ResultadoEstado> CambiarPasswordAsync(string email, string password, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(password))
+        if (!PasswordValida(password))
             return ResultadoEstado.DatosInvalidos;
 
         var usuario = await dbContext.Usuarios.FirstOrDefaultAsync(entidad => entidad.Email == email, cancellationToken);
         if (usuario is null)
             return ResultadoEstado.NoEncontrado;
 
-        usuario.PasswordHash = PasswordHashService.Crear(password);
+        usuario.PasswordHash = passwordHasher.HashPassword(usuario, password);
         await dbContext.SaveChangesAsync(cancellationToken);
         return ResultadoEstado.Correcto;
     }
 
     private async Task<List<RolEntity>?> ObtenerRolesSolicitados(IEnumerable<string>? nombres, CancellationToken cancellationToken)
     {
-        var solicitados = (nombres ?? []).Where(nombre => !string.IsNullOrWhiteSpace(nombre))
-            .Select(nombre => nombre.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (nombres is null || nombres.Count() is < 1 or > 20 || nombres.Any(nombre =>
+                string.IsNullOrWhiteSpace(nombre) || nombre.Length > 80))
+            return null;
+        var solicitados = nombres.Select(nombre => nombre.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (solicitados.Count == 0)
-            return [];
+            return null;
         var roles = await dbContext.Roles.Where(rol => solicitados.Contains(rol.Nombre)).ToListAsync(cancellationToken);
         return roles.Count == solicitados.Count ? roles : null;
     }
+
+    private static bool PasswordValida(string? password) =>
+        !string.IsNullOrWhiteSpace(password) && password.Length is >= 12 and <= 128;
+
+    private static bool EstadoValido(string? estado) =>
+        string.Equals(estado, "Activo", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(estado, "Inactivo", StringComparison.OrdinalIgnoreCase);
+
+    private static string NormalizarEstado(string estado) =>
+        string.Equals(estado.Trim(), "Activo", StringComparison.OrdinalIgnoreCase) ? "Activo" : "Inactivo";
 
     private static Usuario Mapear(UsuarioEntity usuario) => new(
         usuario.Id, usuario.Email, usuario.Nombre, usuario.Estado,

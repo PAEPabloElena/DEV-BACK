@@ -1,5 +1,7 @@
 using API_Back_END.Business.Services;
 using API_Back_END.Infrastructure.Data;
+using API_Back_END.Infrastructure.Entities;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -16,6 +18,12 @@ public static class BusinessServiceCollectionExtensions
         services.AddScoped<IRolesService, RolesService>();
         services.AddScoped<IMenuService, MenuService>();
         services.AddScoped<IAuthService, AuthService>();
+        services.Configure<PasswordHasherOptions>(options =>
+        {
+            options.CompatibilityMode = PasswordHasherCompatibilityMode.IdentityV3;
+            options.IterationCount = 210_000;
+        });
+        services.AddScoped<IPasswordHasher<UsuarioEntity>, PasswordHasher<UsuarioEntity>>();
         return services;
     }
 }
