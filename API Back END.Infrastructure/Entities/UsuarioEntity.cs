@@ -8,4 +8,5 @@ public class UsuarioEntity : ControlEdicionEntity
     public string Estado { get; set; } = "Activo";
     public string PasswordHash { get; set; } = string.Empty;
     public ICollection<UsuarioRolEntity> Roles { get; set; } = new List<UsuarioRolEntity>();
+    public ICollection<DiscoEntity> Discos { get; set; } = new List<DiscoEntity>();
 }

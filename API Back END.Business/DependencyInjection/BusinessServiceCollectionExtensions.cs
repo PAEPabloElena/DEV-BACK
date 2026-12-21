@@ -17,6 +17,7 @@ public static class BusinessServiceCollectionExtensions
         services.AddScoped<IUsuarioService, UsuarioService>();
         services.AddScoped<IRolesService, RolesService>();
         services.AddScoped<IMenuService, MenuService>();
+        services.AddScoped<IDiscoService, DiscoService>();
         services.AddScoped<IAuthService, AuthService>();
         services.Configure<PasswordHasherOptions>(options =>
         {

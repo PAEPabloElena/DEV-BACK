@@ -17,6 +17,7 @@ public class AppDbContext(
     public DbSet<RolPermisoEntity> RolesPermisos => Set<RolPermisoEntity>();
     public DbSet<MenuEntity> Menus => Set<MenuEntity>();
     public DbSet<SubmenuEntity> MenusSub => Set<SubmenuEntity>();
+    public DbSet<DiscoEntity> Discos => Set<DiscoEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -95,6 +96,22 @@ public class AppDbContext(
             entity.Property(submenu => submenu.Orden).IsRequired();
             entity.HasOne(submenu => submenu.Menu).WithMany(menu => menu.Submenus)
                 .HasForeignKey(submenu => submenu.MenuId);
+            ConfigureControlEdicion(entity);
+        });
+
+        modelBuilder.Entity<DiscoEntity>(entity =>
+        {
+            entity.ToTable("Discos");
+            entity.HasKey(disco => disco.Id);
+            entity.Property(disco => disco.Nombre).HasMaxLength(150).IsRequired();
+            entity.Property(disco => disco.Tipo).HasMaxLength(60).IsRequired();
+            entity.Property(disco => disco.Marca).HasMaxLength(100);
+            entity.Property(disco => disco.Modelo).HasMaxLength(100);
+            entity.Property(disco => disco.NumeroSerie).HasMaxLength(100);
+            entity.HasIndex(disco => disco.UsuarioId);
+            entity.HasOne(disco => disco.Usuario).WithMany(usuario => usuario.Discos)
+                .HasForeignKey(disco => disco.UsuarioId)
+                .OnDelete(DeleteBehavior.Cascade);
             ConfigureControlEdicion(entity);
         });
     }

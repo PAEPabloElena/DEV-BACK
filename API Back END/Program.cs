@@ -73,6 +73,8 @@ builder.Services.AddAuthorization(options =>
         options.AddPolicy(permiso, policy => policy.RequireClaim(API_Back_END.TokenService.ClaimPermiso, permiso));
     options.AddPolicy(API_Back_END.Permisos.UsuariosRolesAsignar,
         policy => policy.RequireRole("administrador"));
+    options.AddPolicy(API_Back_END.Permisos.DiscosGestionar,
+        policy => policy.RequireRole("administrador"));
 });
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi

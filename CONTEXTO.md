@@ -4,7 +4,7 @@
 
 Solución ASP.NET Core Web API en `API Back END.slnx`, con tres proyectos .NET 10: API (`API Back END/`), negocio (`API Back END.Business/`) e infraestructura (`API Back END.Infrastructure/`). Las dependencias siguen API → Business → Infrastructure; la API no referencia ni usa Infrastructure directamente. Los controladores están en `API Back END/Controllers/` y la aplicación configura servicios y middleware en `Program.cs`.
 
-`API Back END.Infrastructure` contiene el modelo EF Core de SQL Server: `AppDbContext`, entidades de usuarios, roles, permisos, menús y submenús. Las entidades auditadas guardan fecha y usuario de creación/modificación. `API Back END.Business` implementa los servicios de usuarios, autenticación, roles y menús, y registra Infrastructure mediante `AddBusiness`. `appsettings.Development.json` configura `(localdb)\MSSQLLocalDB` y la base `API_Back_END`. Los scripts `Database/Initialize-ApiBackEnd.sql` y `Database/Actualizar-Control-Edicion.sql` crean/actualizan la base y sus datos iniciales. No hay migraciones EF Core.
+`API Back END.Infrastructure` contiene el modelo EF Core de SQL Server: `AppDbContext`, entidades de usuarios, roles, permisos, menús, submenús y discos. Las entidades auditadas guardan fecha y usuario de creación/modificación. `API Back END.Business` implementa los servicios y registra Infrastructure mediante `AddBusiness`. `appsettings.Development.json` configura `(localdb)\MSSQLLocalDB` y la base `API_Back_END`. Los scripts de `Database/` inicializan la base o añaden cambios idempotentes, incluida `Actualizar-Discos.sql`. No hay migraciones EF Core.
 
 ## Funcionalidad actual
 
@@ -12,6 +12,8 @@ Solución ASP.NET Core Web API en `API Back END.slnx`, con tres proyectos .NET 1
 - `UsuariosController` (`/api/usuarios`): lista, crea, edita, cambia contraseña y borra mediante Business e Infrastructure. Los DTOs validan los datos; solo el rol `administrador` puede asignar roles.
 - `RolesController` (`/api/roles`): lee roles y permisos desde SQL Server.
 - `MenuController` (`/api/menu`): lee menús y submenús desde las tablas `Menus` y `MenusSub`.
+- El menú superior `Stock` expone el submenú `Discos` para la ruta `/stock/discos`.
+- `DiscosController` (`/api/discos`): CRUD de discos relacionados con usuarios. Los usuarios autenticados consultan sus propios discos; los administradores consultan todos. Solo administradores pueden crear, editar o borrar.
 - `Permisos` conserva los códigos registrados como políticas de autorización; roles y permisos efectivos se obtienen de la base de datos.
 - `WeatherForecast.cs` es un modelo de ejemplo; actualmente no hay un controlador de previsión meteorológica en el código fuente.
 

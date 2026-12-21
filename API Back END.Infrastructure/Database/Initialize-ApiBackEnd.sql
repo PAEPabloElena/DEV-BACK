@@ -32,6 +32,29 @@ BEGIN
 END;
 GO
 
+IF OBJECT_ID(N'dbo.Discos', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Discos
+    (
+        Id int IDENTITY(1,1) NOT NULL CONSTRAINT PK_Discos PRIMARY KEY,
+        UsuarioId int NOT NULL,
+        Nombre nvarchar(150) NOT NULL,
+        Tipo nvarchar(60) NOT NULL,
+        Marca nvarchar(100) NULL,
+        Modelo nvarchar(100) NULL,
+        NumeroSerie nvarchar(100) NULL,
+        CapacidadGb bigint NULL,
+        FechaInsercion datetime2(7) NOT NULL CONSTRAINT DF_Discos_FechaInsercion DEFAULT SYSUTCDATETIME(),
+        FechaModificacion datetime2(7) NOT NULL CONSTRAINT DF_Discos_FechaModificacion DEFAULT SYSUTCDATETIME(),
+        UsuarioCreacion nvarchar(256) NOT NULL CONSTRAINT DF_Discos_UsuarioCreacion DEFAULT SUSER_SNAME(),
+        UsuarioModificacion nvarchar(256) NOT NULL CONSTRAINT DF_Discos_UsuarioModificacion DEFAULT SUSER_SNAME(),
+        CONSTRAINT FK_Discos_Usuarios_UsuarioId FOREIGN KEY (UsuarioId)
+            REFERENCES dbo.Usuarios (Id) ON DELETE CASCADE
+    );
+    CREATE INDEX IX_Discos_UsuarioId ON dbo.Discos (UsuarioId);
+END;
+GO
+
 IF OBJECT_ID(N'dbo.Roles', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.Roles
@@ -209,7 +232,8 @@ INSERT INTO dbo.Menus (Id, Nombre, Ruta, Orden)
 SELECT origen.Id, origen.Nombre, origen.Ruta, origen.Orden
 FROM (VALUES
     (N'inicio', N'Inicio', N'/inicio', 1),
-    (N'administracion', N'Administración', N'/administracion', 2)
+    (N'administracion', N'Administración', N'/administracion', 2),
+    (N'stock', N'Stock', N'/stock', 3)
 ) AS origen(Id, Nombre, Ruta, Orden)
 WHERE NOT EXISTS (SELECT 1 FROM dbo.Menus existente WHERE existente.Id = origen.Id);
 
@@ -217,7 +241,8 @@ INSERT INTO dbo.MenusSub (MenuId, Id, Nombre, Ruta, Pantalla, Orden)
 SELECT origen.MenuId, origen.Id, origen.Nombre, origen.Ruta, origen.Pantalla, origen.Orden
 FROM (VALUES
     (N'administracion', N'usuarios', N'Usuarios', N'/administracion/usuarios', N'users', 1),
-    (N'inicio', N'usuarios', N'Inicio', N'', N'index', 1)
+    (N'inicio', N'usuarios', N'Inicio', N'', N'index', 1),
+    (N'stock', N'discos', N'Discos', N'/stock/discos', N'discos', 1)
 ) AS origen(MenuId, Id, Nombre, Ruta, Pantalla, Orden)
 WHERE NOT EXISTS
 (
@@ -236,4 +261,7 @@ GO
 
 SELECT N'Menus' AS Tabla, COUNT_BIG(*) AS Filas FROM dbo.Menus
 UNION ALL SELECT N'MenusSub', COUNT_BIG(*) FROM dbo.MenusSub;
+GO
+
+SELECT N'Discos' AS Tabla, COUNT_BIG(*) AS Filas FROM dbo.Discos;
 GO
