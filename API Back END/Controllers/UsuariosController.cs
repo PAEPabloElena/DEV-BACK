@@ -1,53 +1,51 @@
+using API_Back_END.Business.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace API_Back_END.Controllers;
 
+public sealed record CrearUsuarioRequest(string Email, string Nombre, string Password, string Estado, List<string> Roles);
+public sealed record ActualizarUsuarioRequest(string Nombre, string? Password, string Estado, List<string> Roles);
+
 [ApiController]
 [Route("api/[controller]")]
-public class UsuariosController : ControllerBase
+public class UsuariosController(IUsuarioService usuarios) : ControllerBase
 {
-    private readonly UsuarioService _usuarios;
-
-    public UsuariosController(UsuarioService usuarios) => _usuarios = usuarios;
-
     [Authorize(Policy = Permisos.UsuariosLeer)]
     [HttpGet]
-    public ActionResult<IEnumerable<Usuario>> Get() => Ok(_usuarios.ObtenerTodos());
+    public async Task<ActionResult<IEnumerable<Usuario>>> Get(CancellationToken cancellationToken) =>
+        Ok(await usuarios.ObtenerTodosAsync(cancellationToken));
 
     [Authorize(Policy = Permisos.UsuariosCrear)]
     [HttpPost]
-    public ActionResult<Usuario> Post([FromBody] Usuario usuario)
+    public async Task<IActionResult> Post([FromBody] CrearUsuarioRequest request, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(usuario.Email))
-            return BadRequest(new { mensaje = "El email es obligatorio" });
-
-        if (_usuarios.Buscar(usuario.Email) is not null)
-            return Conflict(new { mensaje = "El usuario ya existe" });
-
-        // Temporal: sin BBDD no se guarda; se devuelve el usuario recibido.
-        return Created($"/api/usuarios/{usuario.Email}", usuario);
+        var resultado = await usuarios.CrearAsync(
+            new CrearUsuario(request.Email, request.Nombre, request.Password, request.Estado, request.Roles), cancellationToken);
+        return resultado.Estado switch
+        {
+            ResultadoEstado.Correcto => Created($"/api/usuarios/{resultado.Valor!.Email}", resultado.Valor),
+            ResultadoEstado.Conflicto => Conflict(new { mensaje = resultado.Mensaje }),
+            _ => BadRequest(new { mensaje = resultado.Mensaje })
+        };
     }
 
     [Authorize(Policy = Permisos.UsuariosEditar)]
     [HttpPut("{email}")]
-    public ActionResult<Usuario> Put(string email, [FromBody] Usuario usuario)
+    public async Task<IActionResult> Put(string email, [FromBody] ActualizarUsuarioRequest request, CancellationToken cancellationToken)
     {
-        if (_usuarios.Buscar(email) is null)
-            return NotFound();
-
-        // Temporal: sin BBDD no se guarda; se devuelve el usuario recibido.
-        return Ok(usuario with { Email = email });
+        var resultado = await usuarios.ActualizarAsync(email,
+            new ActualizarUsuario(request.Nombre, request.Password, request.Estado, request.Roles), cancellationToken);
+        return resultado.Estado switch
+        {
+            ResultadoEstado.Correcto => Ok(resultado.Valor),
+            ResultadoEstado.NoEncontrado => NotFound(),
+            _ => BadRequest(new { mensaje = resultado.Mensaje })
+        };
     }
 
     [Authorize(Policy = Permisos.UsuariosEliminar)]
     [HttpDelete("{email}")]
-    public IActionResult Delete(string email)
-    {
-        if (_usuarios.Buscar(email) is null)
-            return NotFound();
-
-        // Temporal: sin BBDD no se borra nada.
-        return NoContent();
-    }
+    public async Task<IActionResult> Delete(string email, CancellationToken cancellationToken) =>
+        await usuarios.EliminarAsync(email, cancellationToken) ? NoContent() : NotFound();
 }

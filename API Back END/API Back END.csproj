@@ -9,7 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\API Back END.Infrastructure\API Back END.Infrastructure.csproj" />
+    <ProjectReference Include="..\API Back END.Business\API Back END.Business.csproj" />
   </ItemGroup>
 
   <ItemGroup>

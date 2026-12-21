@@ -178,17 +178,13 @@ WHERE rol.Nombre = N'lectura'
       WHERE existente.RolId = rol.Id AND existente.PermisoId = permiso.Id
   );
 
-/*
-   La API actual no valida ni define contraseñas. El marcador no es un hash válido y
-   no sirve para iniciar sesión; reemplazarlo por un hash seguro antes de conectar
-   el login a esta base de datos.
-*/
+/* Hashes PBKDF2-SHA256 de las credenciales temporales de desarrollo. */
 INSERT INTO dbo.Usuarios (Email, Nombre, Estado, PasswordHash)
-SELECT origen.Email, origen.Nombre, N'Activo', N'PENDIENTE_GENERAR_HASH'
+SELECT origen.Email, origen.Nombre, N'Activo', origen.PasswordHash
 FROM (VALUES
-    (N'paxblete@gmail.com', N'Pablo Elena'),
-    (N'paxblete@hotmail.com', N'Juan Ramón')
-) AS origen(Email, Nombre)
+    (N'paxblete@gmail.com', N'Pablo Elena', N'pbkdf2-sha256$210000$ubmXpkLEsJ2mebU/lp9unA==$ROFK5UrKLyNUI+MowQU98Df7QGSAwpcMWANIu5pMFHc='),
+    (N'paxblete@hotmail.com', N'Juan Ramón', N'pbkdf2-sha256$210000$2+oNU0BtygdJjTcvLWhJ5w==$hEj2QbFMS02wxbCQBC75ZZYk1uSbyji9hx5mdqhzu7g=')
+) AS origen(Email, Nombre, PasswordHash)
 WHERE NOT EXISTS
 (
     SELECT 1 FROM dbo.Usuarios existente WHERE existente.Email = origen.Email

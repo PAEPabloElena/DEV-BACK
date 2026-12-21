@@ -1,0 +1,107 @@
+using API_Back_END.Infrastructure.Data;
+using API_Back_END.Infrastructure.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace API_Back_END.Business.Services;
+
+public sealed class UsuarioService(AppDbContext dbContext) : IUsuarioService
+{
+    public const string EstadoActivo = "Activo";
+
+    public async Task<IReadOnlyList<Usuario>> ObtenerTodosAsync(CancellationToken cancellationToken = default) =>
+        await dbContext.Usuarios.AsNoTracking()
+            .Include(usuario => usuario.Roles).ThenInclude(usuarioRol => usuarioRol.Rol)
+            .OrderBy(usuario => usuario.Email)
+            .Select(usuario => new Usuario(usuario.Id, usuario.Email, usuario.Nombre, usuario.Estado,
+                usuario.Roles.Select(usuarioRol => usuarioRol.Rol.Nombre).ToList()))
+            .ToListAsync(cancellationToken);
+
+    public async Task<Usuario?> BuscarAsync(string email, CancellationToken cancellationToken = default)
+    {
+        var entidad = await dbContext.Usuarios.AsNoTracking()
+            .Include(usuario => usuario.Roles).ThenInclude(usuarioRol => usuarioRol.Rol)
+            .FirstOrDefaultAsync(usuario => usuario.Email == email, cancellationToken);
+        return entidad is null ? null : Mapear(entidad);
+    }
+
+    public async Task<Resultado<Usuario>> CrearAsync(CrearUsuario solicitud, CancellationToken cancellationToken = default)
+    {
+        var email = solicitud.Email.Trim();
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(solicitud.Nombre) ||
+            string.IsNullOrWhiteSpace(solicitud.Password) || string.IsNullOrWhiteSpace(solicitud.Estado))
+            return new(ResultadoEstado.DatosInvalidos, Mensaje: "Email, nombre, contraseña y estado son obligatorios.");
+
+        if (await dbContext.Usuarios.AnyAsync(usuario => usuario.Email == email, cancellationToken))
+            return new(ResultadoEstado.Conflicto, Mensaje: "El usuario ya existe.");
+
+        var roles = await ObtenerRolesSolicitados(solicitud.Roles, cancellationToken);
+        if (roles is null)
+            return new(ResultadoEstado.DatosInvalidos, Mensaje: "Uno o más roles no existen.");
+
+        var usuario = new UsuarioEntity
+        {
+            Email = email,
+            Nombre = solicitud.Nombre.Trim(),
+            Estado = solicitud.Estado.Trim(),
+            PasswordHash = PasswordHashService.Crear(solicitud.Password),
+            Roles = roles.Select(rol => new UsuarioRolEntity { Rol = rol }).ToList()
+        };
+        dbContext.Usuarios.Add(usuario);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return new(ResultadoEstado.Correcto, Mapear(usuario));
+    }
+
+    public async Task<Resultado<Usuario>> ActualizarAsync(string email, ActualizarUsuario solicitud, CancellationToken cancellationToken = default)
+    {
+        var usuario = await dbContext.Usuarios.Include(entidad => entidad.Roles)
+            .ThenInclude(usuarioRol => usuarioRol.Rol)
+            .FirstOrDefaultAsync(entidad => entidad.Email == email, cancellationToken);
+        if (usuario is null)
+            return new(ResultadoEstado.NoEncontrado);
+        if (string.IsNullOrWhiteSpace(solicitud.Nombre) || string.IsNullOrWhiteSpace(solicitud.Estado))
+            return new(ResultadoEstado.DatosInvalidos, Mensaje: "Nombre y estado son obligatorios.");
+
+        var roles = await ObtenerRolesSolicitados(solicitud.Roles, cancellationToken);
+        if (roles is null)
+            return new(ResultadoEstado.DatosInvalidos, Mensaje: "Uno o más roles no existen.");
+
+        usuario.Nombre = solicitud.Nombre.Trim();
+        usuario.Estado = solicitud.Estado.Trim();
+        if (!string.IsNullOrWhiteSpace(solicitud.Password))
+            usuario.PasswordHash = PasswordHashService.Crear(solicitud.Password);
+
+        var idsSolicitados = roles.Select(rol => rol.Id).ToHashSet();
+        var relacionesAEliminar = usuario.Roles.Where(usuarioRol => !idsSolicitados.Contains(usuarioRol.RolId)).ToList();
+        dbContext.UsuariosRoles.RemoveRange(relacionesAEliminar);
+        foreach (var relacion in relacionesAEliminar)
+            usuario.Roles.Remove(relacion);
+        foreach (var rol in roles.Where(rol => usuario.Roles.All(usuarioRol => usuarioRol.RolId != rol.Id)))
+            usuario.Roles.Add(new UsuarioRolEntity { UsuarioId = usuario.Id, RolId = rol.Id, Rol = rol });
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return new(ResultadoEstado.Correcto, Mapear(usuario));
+    }
+
+    public async Task<bool> EliminarAsync(string email, CancellationToken cancellationToken = default)
+    {
+        var usuario = await dbContext.Usuarios.FirstOrDefaultAsync(entidad => entidad.Email == email, cancellationToken);
+        if (usuario is null)
+            return false;
+        dbContext.Usuarios.Remove(usuario);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    private async Task<List<RolEntity>?> ObtenerRolesSolicitados(IEnumerable<string>? nombres, CancellationToken cancellationToken)
+    {
+        var solicitados = (nombres ?? []).Where(nombre => !string.IsNullOrWhiteSpace(nombre))
+            .Select(nombre => nombre.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (solicitados.Count == 0)
+            return [];
+        var roles = await dbContext.Roles.Where(rol => solicitados.Contains(rol.Nombre)).ToListAsync(cancellationToken);
+        return roles.Count == solicitados.Count ? roles : null;
+    }
+
+    private static Usuario Mapear(UsuarioEntity usuario) => new(
+        usuario.Id, usuario.Email, usuario.Nombre, usuario.Estado,
+        usuario.Roles.Select(usuarioRol => usuarioRol.Rol.Nombre).ToList());
+}

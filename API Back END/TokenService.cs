@@ -21,12 +21,12 @@ public class TokenService
         return new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key));
     }
 
-    public (string Token, DateTime Caduca) Generar(string usuario, IEnumerable<string> roles)
+    public (string Token, DateTime Caduca) Generar(string usuario, IEnumerable<string> roles, IEnumerable<string> permisos)
     {
         var caduca = DateTime.UtcNow.AddMinutes(_config.GetValue("Jwt:ExpiresMinutes", 60));
         var claims = new List<Claim> { new(ClaimTypes.Name, usuario) };
         claims.AddRange(roles.Select(r => new Claim(ClaimTypes.Role, r)));
-        claims.AddRange(Permisos.DeRoles(roles).Select(p => new Claim(ClaimPermiso, p)));
+        claims.AddRange(permisos.Select(p => new Claim(ClaimPermiso, p)));
 
         var token = new JwtSecurityToken(
             issuer: _config["Jwt:Issuer"],
