@@ -86,6 +86,7 @@ public class AppDbContext(
             entity.Property(menu => menu.Nombre).HasMaxLength(150).IsRequired();
             entity.Property(menu => menu.Ruta).HasMaxLength(300).IsRequired();
             entity.Property(menu => menu.Orden).IsRequired();
+            entity.Property(menu => menu.Visible).HasDefaultValue(true).IsRequired();
             ConfigureControlEdicion(entity);
         });
 
@@ -99,6 +100,7 @@ public class AppDbContext(
             entity.Property(submenu => submenu.Ruta).HasMaxLength(300).IsRequired();
             entity.Property(submenu => submenu.Pantalla).HasMaxLength(100).IsRequired();
             entity.Property(submenu => submenu.Orden).IsRequired();
+            entity.Property(submenu => submenu.Visible).HasDefaultValue(true).IsRequired();
             entity.HasOne(submenu => submenu.Menu).WithMany(menu => menu.Submenus)
                 .HasForeignKey(submenu => submenu.MenuId);
             ConfigureControlEdicion(entity);

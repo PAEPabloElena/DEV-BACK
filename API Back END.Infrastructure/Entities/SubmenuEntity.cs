@@ -8,5 +8,6 @@ public class SubmenuEntity : ControlEdicionEntity
     public string Ruta { get; set; } = string.Empty;
     public string Pantalla { get; set; } = string.Empty;
     public int Orden { get; set; }
+    public bool Visible { get; set; } = true;
     public MenuEntity Menu { get; set; } = null!;
 }
