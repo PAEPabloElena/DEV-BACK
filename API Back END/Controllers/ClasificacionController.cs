@@ -10,6 +10,11 @@ namespace API_Back_END.Controllers;
 [Route("api/[controller]")]
 public sealed class ClasificacionController(IClasificacionService clasificacion) : ControllerBase
 {
+    [HttpGet("metadatos")]
+    public async Task<ActionResult<IEnumerable<ClasificacionMetadato>>> GetMetadatos(
+        CancellationToken cancellationToken) =>
+        Ok(await clasificacion.ObtenerMetadatosAsync(cancellationToken));
+
     [HttpGet]
     public async Task<ActionResult<IEnumerable<ClasificacionRegistro>>> Get(
         [FromQuery] string? codigoCompeticion,

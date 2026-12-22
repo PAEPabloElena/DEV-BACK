@@ -1,5 +1,12 @@
 namespace API_Back_END.Business.Services;
 
+public sealed record TemporadaResumen(
+    int Id,
+    string Temporada,
+    string Competicion,
+    int Grupo,
+    int TotalJornadas);
+
 public sealed record ResultadoPartido(
     int Id,
     string Temporada,
@@ -13,6 +20,23 @@ public sealed record ResultadoPartido(
     TimeOnly Hora,
     string Campo,
     string? Resultado);
+
+public sealed record PartidoArrow(
+    int Id,
+    string Temporada,
+    string Competicion,
+    int Grupo,
+    int Jornada,
+    DateOnly Fecha,
+    string Local,
+    string Visitante,
+    TimeOnly Hora,
+    string Campo,
+    string? Resultado);
+
+public sealed record PartidosArrowResumen(
+    PartidoArrow? UltimoPartido,
+    PartidoArrow? ProximoPartido);
 
 public sealed record GuardarResultado(
     string Temporada,

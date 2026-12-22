@@ -10,6 +10,45 @@ public sealed class ClasificacionService(AppDbContext dbContext) : IClasificacio
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
+    public async Task<IReadOnlyList<ClasificacionMetadato>> ObtenerMetadatosAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var entidades = await dbContext.Clasificaciones
+            .AsNoTracking()
+            .GroupBy(item => new
+            {
+                item.CodigoCompeticion,
+                item.CodigoGrupo,
+                item.Jornada,
+                item.Competicion,
+                item.Grupo,
+                item.FechaJornada
+            })
+            .Select(grupo => new
+            {
+                Id = grupo.Min(item => item.Id),
+                grupo.Key.CodigoCompeticion,
+                grupo.Key.CodigoGrupo,
+                grupo.Key.Jornada,
+                grupo.Key.Competicion,
+                grupo.Key.Grupo,
+                grupo.Key.FechaJornada
+            })
+            .OrderBy(item => item.CodigoCompeticion)
+            .ThenBy(item => item.CodigoGrupo)
+            .ThenBy(item => item.Jornada)
+            .ToListAsync(cancellationToken);
+
+        return entidades.Select(item => new ClasificacionMetadato(
+            item.Id,
+            item.CodigoCompeticion,
+            item.CodigoGrupo,
+            item.Jornada,
+            item.Competicion,
+            item.Grupo,
+            DateOnly.FromDateTime(item.FechaJornada))).ToList();
+    }
+
     public async Task<IReadOnlyList<ClasificacionRegistro>> ObtenerTodasAsync(
         string? codigoCompeticion,
         string? codigoGrupo,

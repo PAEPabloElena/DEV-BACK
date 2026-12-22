@@ -1,5 +1,14 @@
 namespace API_Back_END.Business.Services;
 
+public sealed record ClasificacionMetadato(
+    int Id,
+    string CodigoCompeticion,
+    string CodigoGrupo,
+    int Jornada,
+    string Competicion,
+    string Grupo,
+    DateOnly FechaJornada);
+
 public sealed record ClasificacionRegistro(
     int Id,
     string Estado,

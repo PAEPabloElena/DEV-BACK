@@ -2,6 +2,11 @@ namespace API_Back_END.Business.Services;
 
 public interface IResultadoService
 {
+    Task<IReadOnlyList<TemporadaResumen>> ObtenerTemporadasAsync(
+        CancellationToken cancellationToken = default);
+    Task<PartidosArrowResumen> ObtenerPartidosArrowAsync(
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<ResultadoPartido>> ObtenerTodosAsync(
         string? temporada,
         string? competicion,

@@ -80,6 +80,16 @@ public sealed class GuardarPartidoResultadosRequest
 [Route("api/[controller]")]
 public sealed class ResultadosController(IResultadoService resultados) : ControllerBase
 {
+    [HttpGet("temporadas")]
+    public async Task<ActionResult<IEnumerable<TemporadaResumen>>> GetTemporadas(
+        CancellationToken cancellationToken) =>
+        Ok(await resultados.ObtenerTemporadasAsync(cancellationToken));
+
+    [HttpGet("arrow/partidos")]
+    public async Task<ActionResult<PartidosArrowResumen>> GetPartidosArrow(
+        CancellationToken cancellationToken) =>
+        Ok(await resultados.ObtenerPartidosArrowAsync(cancellationToken));
+
     [HttpGet]
     public async Task<ActionResult<IEnumerable<ResultadoPartido>>> Get(
         [FromQuery] string? temporada,

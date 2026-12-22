@@ -2,6 +2,9 @@ namespace API_Back_END.Business.Services;
 
 public interface IClasificacionService
 {
+    Task<IReadOnlyList<ClasificacionMetadato>> ObtenerMetadatosAsync(
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<ClasificacionRegistro>> ObtenerTodasAsync(
         string? codigoCompeticion,
         string? codigoGrupo,

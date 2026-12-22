@@ -8,6 +8,77 @@ namespace API_Back_END.Business.Services;
 public sealed class ResultadoService(AppDbContext dbContext) : IResultadoService
 {
     private static readonly Regex MarcadorValido = new(@"^\d{1,3}-\d{1,3}$", RegexOptions.Compiled);
+    private const string EquipoArrow = "CDE ARROW SPORTS";
+
+    public async Task<IReadOnlyList<TemporadaResumen>> ObtenerTemporadasAsync(
+        CancellationToken cancellationToken = default) =>
+        await dbContext.Temporadas
+            .AsNoTracking()
+            .OrderBy(item => item.Temporada)
+            .ThenBy(item => item.Competicion)
+            .ThenBy(item => item.Grupo)
+            .Select(item => new TemporadaResumen(
+                item.Id,
+                item.Temporada,
+                item.Competicion,
+                item.Grupo,
+                item.TotalJornadas))
+            .ToListAsync(cancellationToken);
+
+    public async Task<PartidosArrowResumen> ObtenerPartidosArrowAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var hoy = DateTime.Today;
+        var partidos = await dbContext.Partidos
+            .AsNoTracking()
+            .Where(partido =>
+                (partido.Local == EquipoArrow || partido.Visitante == EquipoArrow) &&
+                ((partido.Resultado != null && partido.Resultado != "") ||
+                 ((partido.Resultado == null || partido.Resultado == "") && partido.Jornada.Fecha >= hoy)))
+            .Select(partido => new
+            {
+                partido.Id,
+                Temporada = partido.Jornada.Temporada.Temporada,
+                Competicion = partido.Jornada.Temporada.Competicion,
+                Grupo = partido.Jornada.Temporada.Grupo,
+                Jornada = partido.Jornada.Numero,
+                Fecha = partido.Jornada.Fecha,
+                partido.Local,
+                partido.Visitante,
+                partido.Hora,
+                partido.Campo,
+                partido.Resultado
+            })
+            .ToListAsync(cancellationToken);
+
+        var partidosArrow = partidos.Select(partido => new PartidoArrow(
+            partido.Id,
+            partido.Temporada,
+            partido.Competicion,
+            partido.Grupo,
+            partido.Jornada,
+            DateOnly.FromDateTime(partido.Fecha),
+            partido.Local,
+            partido.Visitante,
+            TimeOnly.FromTimeSpan(partido.Hora),
+            partido.Campo,
+            partido.Resultado)).ToList();
+
+        var ultimoPartido = partidosArrow
+            .Where(partido => !string.IsNullOrWhiteSpace(partido.Resultado))
+            .OrderByDescending(partido => partido.Fecha)
+            .ThenByDescending(partido => partido.Hora)
+            .ThenByDescending(partido => partido.Id)
+            .FirstOrDefault();
+        var proximoPartido = partidosArrow
+            .Where(partido => string.IsNullOrWhiteSpace(partido.Resultado))
+            .OrderBy(partido => partido.Fecha)
+            .ThenBy(partido => partido.Hora)
+            .ThenBy(partido => partido.Id)
+            .FirstOrDefault();
+
+        return new PartidosArrowResumen(ultimoPartido, proximoPartido);
+    }
 
     public async Task<IReadOnlyList<ResultadoPartido>> ObtenerTodosAsync(
         string? temporada,
