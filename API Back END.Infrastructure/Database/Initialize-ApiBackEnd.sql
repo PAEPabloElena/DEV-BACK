@@ -332,8 +332,8 @@ INSERT INTO dbo.MenusSub (MenuId, Id, Nombre, Ruta, Pantalla, Orden)
 SELECT origen.MenuId, origen.Id, origen.Nombre, origen.Ruta, origen.Pantalla, origen.Orden
 FROM (VALUES
     (N'administracion', N'usuarios', N'Usuarios', N'/administracion/usuarios', N'users', 1),
-    (N'inicio', N'usuarios', N'Inicio', N'', N'index', 1),
-    (N'stock', N'discos', N'Discos', N'/stock/discos', N'discos', 1),
+    (N'inicio', N'usuarios', N'Dashboard', N'', N'index', 1),
+    (N'stock', N'discos', N'Discos', N'/stock/discos', N'discos', 0),
     (N'futbol', N'clasificacion', N'Clasificaci' + NCHAR(243) + N'n', N'/futbol/clasificacion', N'clasificacion', 1),
     (N'futbol', N'resultados', N'Resultados', N'/futbol/resultados', N'resultados', 2)
 ) AS origen(MenuId, Id, Nombre, Ruta, Pantalla, Orden)
