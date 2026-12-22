@@ -20,6 +20,7 @@ public static class BusinessServiceCollectionExtensions
         services.AddScoped<IDiscoService, DiscoService>();
         services.AddScoped<IResultadoService, ResultadoService>();
         services.AddScoped<IClasificacionService, ClasificacionService>();
+        services.AddScoped<IMantenimientoDatosService, MantenimientoDatosService>();
         services.AddScoped<IAuthService, AuthService>();
         services.Configure<PasswordHasherOptions>(options =>
         {
