@@ -6,6 +6,8 @@ using System.Threading.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using API_Back_END.Business.DependencyInjection;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,7 +25,10 @@ var signingKey = API_Back_END.TokenService.ObtenerClave(builder.Configuration);
 builder.Services.AddControllers(options =>
     options.Filters.Add(new AuthorizeFilter(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())))
     .AddJsonOptions(options =>
-        options.JsonSerializerOptions.UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow);
+    {
+        options.JsonSerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow;
+        options.JsonSerializerOptions.Converters.Add(new TimeOnlyJsonConverter());
+    });
 
 builder.Services.AddSingleton<API_Back_END.TokenService>();
 builder.Services.AddSingleton<API_Back_END.Security.LoginAttemptLimiter>();
@@ -123,3 +128,21 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+public sealed class TimeOnlyJsonConverter : JsonConverter<TimeOnly>
+{
+    public override TimeOnly Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        var valor = reader.GetString();
+        if (TimeOnly.TryParseExact(valor, "HH:mm", System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var hora))
+            return hora;
+        if (TimeOnly.TryParse(valor, System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out hora))
+            return hora;
+        throw new JsonException($"El formato de hora debe ser HH:mm. Valor recibido: '{valor}'.");throw new JsonException("El formato de hora debe ser HH:mm.");
+    }
+
+    public override void Write(Utf8JsonWriter writer, TimeOnly value, JsonSerializerOptions options) =>
+        writer.WriteStringValue(value.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture));
+}

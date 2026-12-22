@@ -9,10 +9,12 @@ public static class Permisos
     public const string RolesLeer = "roles.leer";
     public const string UsuariosRolesAsignar = "usuarios.roles.asignar";
     public const string DiscosGestionar = "discos.gestionar";
+    public const string ResultadosLeer = "resultados.leer";
+    public const string ClasificacionLeer = "clasificacion.leer";
 
     public static readonly string[] Todos =
     {
-        UsuariosLeer, UsuariosCrear, UsuariosEditar, UsuariosEliminar, RolesLeer
+        UsuariosLeer, UsuariosCrear, UsuariosEditar, UsuariosEliminar, RolesLeer, ResultadosLeer, ClasificacionLeer
     };
 
 }

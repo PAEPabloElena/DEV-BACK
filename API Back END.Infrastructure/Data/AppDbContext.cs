@@ -18,6 +18,11 @@ public class AppDbContext(
     public DbSet<MenuEntity> Menus => Set<MenuEntity>();
     public DbSet<SubmenuEntity> MenusSub => Set<SubmenuEntity>();
     public DbSet<DiscoEntity> Discos => Set<DiscoEntity>();
+    public DbSet<ResultadoEntity> Resultados => Set<ResultadoEntity>();
+    public DbSet<ClasificacionEntity> Clasificaciones => Set<ClasificacionEntity>();
+    public DbSet<TemporadaEntity> Temporadas => Set<TemporadaEntity>();
+    public DbSet<JornadaEntity> Jornadas => Set<JornadaEntity>();
+    public DbSet<PartidoEntity> Partidos => Set<PartidoEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -112,6 +117,96 @@ public class AppDbContext(
             entity.HasOne(disco => disco.Usuario).WithMany(usuario => usuario.Discos)
                 .HasForeignKey(disco => disco.UsuarioId)
                 .OnDelete(DeleteBehavior.Cascade);
+            ConfigureControlEdicion(entity);
+        });
+
+        modelBuilder.Entity<ResultadoEntity>(entity =>
+        {
+            entity.ToTable("Resultados");
+            entity.HasKey(resultado => resultado.Id);
+            entity.Property(resultado => resultado.Temporada).HasMaxLength(20).IsRequired();
+            entity.Property(resultado => resultado.Competicion).HasMaxLength(200).IsRequired();
+            entity.Property(resultado => resultado.Local).HasMaxLength(200).IsRequired();
+            entity.Property(resultado => resultado.Visitante).HasMaxLength(200).IsRequired();
+            entity.Property(resultado => resultado.Fecha).HasColumnType("date").IsRequired();
+            entity.Property(resultado => resultado.Hora).HasColumnType("time(0)").IsRequired();
+            entity.Property(resultado => resultado.Campo).HasMaxLength(250).IsRequired();
+            entity.Property(resultado => resultado.Resultado).HasMaxLength(20);
+            entity.HasIndex(resultado => new
+            {
+                resultado.Temporada,
+                resultado.Competicion,
+                resultado.Grupo,
+                resultado.Jornada
+            });
+            ConfigureControlEdicion(entity);
+        });
+
+        modelBuilder.Entity<ClasificacionEntity>(entity =>
+        {
+            entity.ToTable("Clasificacion");
+            entity.HasKey(clasificacion => clasificacion.Id);
+            entity.Property(clasificacion => clasificacion.Estado).HasMaxLength(20).IsRequired();
+            entity.Property(clasificacion => clasificacion.SesionOk).HasMaxLength(20).IsRequired();
+            entity.Property(clasificacion => clasificacion.CodigoCompeticion).HasMaxLength(50).IsRequired();
+            entity.Property(clasificacion => clasificacion.CodigoGrupo).HasMaxLength(50).IsRequired();
+            entity.Property(clasificacion => clasificacion.Jornada).IsRequired();
+            entity.Property(clasificacion => clasificacion.Competicion).HasMaxLength(200).IsRequired();
+            entity.Property(clasificacion => clasificacion.Grupo).HasMaxLength(250).IsRequired();
+            entity.Property(clasificacion => clasificacion.TipoCompeticion).HasMaxLength(20).IsRequired();
+            entity.Property(clasificacion => clasificacion.FechaJornada).HasColumnType("date").IsRequired();
+            entity.Property(clasificacion => clasificacion.CodeEquipo).HasMaxLength(50).IsRequired();
+            entity.Property(clasificacion => clasificacion.Nombre).HasMaxLength(200).IsRequired();
+            entity.Property(clasificacion => clasificacion.UrlImagen).HasMaxLength(500);
+            entity.Property(clasificacion => clasificacion.Coeficiente).HasMaxLength(100);
+            entity.Property(clasificacion => clasificacion.RachaJson).HasColumnType("nvarchar(max)").IsRequired();
+            entity.Property(clasificacion => clasificacion.Host).HasMaxLength(500);
+            entity.Property(clasificacion => clasificacion.PromocionesJson).HasColumnType("nvarchar(max)").IsRequired();
+            entity.Property(clasificacion => clasificacion.Color).HasMaxLength(20);
+            entity.Property(clasificacion => clasificacion.DatosJson).HasColumnType("nvarchar(max)").IsRequired();
+            entity.HasIndex(clasificacion => new
+            {
+                clasificacion.CodigoCompeticion,
+                clasificacion.CodigoGrupo,
+                clasificacion.Jornada,
+                clasificacion.CodeEquipo
+            }).IsUnique();
+            ConfigureControlEdicion(entity);
+        });
+
+        modelBuilder.Entity<TemporadaEntity>(entity =>
+        {
+            entity.ToTable("Temporadas");
+            entity.HasKey(temporada => temporada.Id);
+            entity.Property(temporada => temporada.Temporada).HasMaxLength(20).IsRequired();
+            entity.Property(temporada => temporada.Competicion).HasMaxLength(200).IsRequired();
+            entity.HasIndex(temporada => new { temporada.Temporada, temporada.Competicion, temporada.Grupo }).IsUnique();
+            ConfigureControlEdicion(entity);
+        });
+
+        modelBuilder.Entity<JornadaEntity>(entity =>
+        {
+            entity.ToTable("Jornadas");
+            entity.HasKey(jornada => jornada.Id);
+            entity.Property(jornada => jornada.Fecha).HasColumnType("date").IsRequired();
+            entity.HasIndex(jornada => new { jornada.TemporadaId, jornada.Numero }).IsUnique();
+            entity.HasOne(jornada => jornada.Temporada).WithMany(temporada => temporada.Jornadas)
+                .HasForeignKey(jornada => jornada.TemporadaId).OnDelete(DeleteBehavior.Cascade);
+            ConfigureControlEdicion(entity);
+        });
+
+        modelBuilder.Entity<PartidoEntity>(entity =>
+        {
+            entity.ToTable("Partidos");
+            entity.HasKey(partido => partido.Id);
+            entity.Property(partido => partido.Local).HasMaxLength(200).IsRequired();
+            entity.Property(partido => partido.Visitante).HasMaxLength(200).IsRequired();
+            entity.Property(partido => partido.Hora).HasColumnType("time(0)").IsRequired();
+            entity.Property(partido => partido.Campo).HasMaxLength(250).IsRequired();
+            entity.Property(partido => partido.Resultado).HasMaxLength(20);
+            entity.HasIndex(partido => new { partido.JornadaId, partido.Local, partido.Visitante }).IsUnique();
+            entity.HasOne(partido => partido.Jornada).WithMany(jornada => jornada.Partidos)
+                .HasForeignKey(partido => partido.JornadaId).OnDelete(DeleteBehavior.Cascade);
             ConfigureControlEdicion(entity);
         });
     }

@@ -55,6 +55,92 @@ BEGIN
 END;
 GO
 
+IF OBJECT_ID(N'dbo.Resultados', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Resultados
+    (
+        Id int IDENTITY(1,1) NOT NULL CONSTRAINT PK_Resultados PRIMARY KEY,
+        Temporada nvarchar(20) NOT NULL,
+        Competicion nvarchar(200) NOT NULL,
+        Grupo int NOT NULL,
+        TotalJornadas int NOT NULL,
+        Jornada int NOT NULL,
+        Fecha date NOT NULL,
+        Local nvarchar(200) NOT NULL,
+        Visitante nvarchar(200) NOT NULL,
+        Hora time(0) NOT NULL,
+        Campo nvarchar(250) NOT NULL,
+        Resultado nvarchar(20) NULL,
+        FechaInsercion datetime2(7) NOT NULL CONSTRAINT DF_Resultados_FechaInsercion DEFAULT SYSUTCDATETIME(),
+        FechaModificacion datetime2(7) NOT NULL CONSTRAINT DF_Resultados_FechaModificacion DEFAULT SYSUTCDATETIME(),
+        UsuarioCreacion nvarchar(256) NOT NULL CONSTRAINT DF_Resultados_UsuarioCreacion DEFAULT SUSER_SNAME(),
+        UsuarioModificacion nvarchar(256) NOT NULL CONSTRAINT DF_Resultados_UsuarioModificacion DEFAULT SUSER_SNAME(),
+        CONSTRAINT CK_Resultados_Grupo CHECK (Grupo > 0),
+        CONSTRAINT CK_Resultados_Jornadas CHECK (TotalJornadas > 0 AND Jornada > 0 AND Jornada <= TotalJornadas)
+    );
+    CREATE INDEX IX_Resultados_Competicion
+        ON dbo.Resultados (Temporada, Competicion, Grupo, Jornada);
+END;
+GO
+
+IF OBJECT_ID(N'dbo.Clasificacion', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Clasificacion
+    (
+        Id int IDENTITY(1,1) NOT NULL CONSTRAINT PK_Clasificacion PRIMARY KEY,
+        Estado nvarchar(20) NOT NULL,
+        SesionOk nvarchar(20) NOT NULL,
+        CodigoCompeticion nvarchar(50) NOT NULL,
+        CodigoGrupo nvarchar(50) NOT NULL,
+        Jornada int NOT NULL,
+        Competicion nvarchar(200) NOT NULL,
+        Grupo nvarchar(250) NOT NULL,
+        TipoCompeticion nvarchar(20) NOT NULL,
+        FechaJornada date NOT NULL,
+        CodeEquipo nvarchar(50) NOT NULL,
+        Posicion int NOT NULL,
+        Nombre nvarchar(200) NOT NULL,
+        UrlImagen nvarchar(500) NOT NULL DEFAULT N'',
+        Color nvarchar(20) NOT NULL DEFAULT N'',
+        Jugados int NOT NULL DEFAULT 0,
+        Ganados int NOT NULL DEFAULT 0,
+        Perdidos int NOT NULL DEFAULT 0,
+        Empatados int NOT NULL DEFAULT 0,
+        Penaltis int NOT NULL DEFAULT 0,
+        GolesFavor int NOT NULL DEFAULT 0,
+        GolesContra int NOT NULL DEFAULT 0,
+        JugadosCasa int NOT NULL DEFAULT 0,
+        GanadosCasa int NOT NULL DEFAULT 0,
+        EmpatadosCasa int NOT NULL DEFAULT 0,
+        GanadosPenaltiCasa int NOT NULL DEFAULT 0,
+        PerdidosCasa int NOT NULL DEFAULT 0,
+        JugadosFuera int NOT NULL DEFAULT 0,
+        GanadosFuera int NOT NULL DEFAULT 0,
+        EmpatadosFuera int NOT NULL DEFAULT 0,
+        GanadosPenaltiFuera int NOT NULL DEFAULT 0,
+        PerdidosFuera int NOT NULL DEFAULT 0,
+        Puntos int NOT NULL DEFAULT 0,
+        PuntosSancion int NOT NULL DEFAULT 0,
+        PuntosLocal int NOT NULL DEFAULT 0,
+        PuntosVisitante int NOT NULL DEFAULT 0,
+        MostrarCoeficiente int NOT NULL DEFAULT 0,
+        Coeficiente nvarchar(100) NOT NULL DEFAULT N'',
+        RachaJson nvarchar(max) NOT NULL DEFAULT N'[]',
+        Host nvarchar(500) NOT NULL DEFAULT N'',
+        PromocionesJson nvarchar(max) NOT NULL DEFAULT N'[]',
+        DatosJson nvarchar(max) NOT NULL,
+        FechaInsercion datetime2(7) NOT NULL CONSTRAINT DF_Clasificacion_FechaInsercion DEFAULT SYSUTCDATETIME(),
+        FechaModificacion datetime2(7) NOT NULL CONSTRAINT DF_Clasificacion_FechaModificacion DEFAULT SYSUTCDATETIME(),
+        UsuarioCreacion nvarchar(256) NOT NULL CONSTRAINT DF_Clasificacion_UsuarioCreacion DEFAULT SUSER_SNAME(),
+        UsuarioModificacion nvarchar(256) NOT NULL CONSTRAINT DF_Clasificacion_UsuarioModificacion DEFAULT SUSER_SNAME(),
+        CONSTRAINT CK_Clasificacion_Jornada CHECK (Jornada > 0),
+        CONSTRAINT CK_Clasificacion_DatosJson CHECK (ISJSON(DatosJson) = 1)
+    );
+    CREATE UNIQUE INDEX IX_Clasificacion_Equipo
+        ON dbo.Clasificacion (CodigoCompeticion, CodigoGrupo, Jornada, CodeEquipo);
+END;
+GO
+
 IF OBJECT_ID(N'dbo.Roles', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.Roles
@@ -174,7 +260,9 @@ FROM (VALUES
     (N'usuarios.crear'),
     (N'usuarios.editar'),
     (N'usuarios.eliminar'),
-    (N'roles.leer')
+    (N'roles.leer'),
+    (N'resultados.leer'),
+    (N'clasificacion.leer')
 ) AS origen(Codigo)
 WHERE NOT EXISTS (SELECT 1 FROM dbo.Permisos existente WHERE existente.Codigo = origen.Codigo);
 
@@ -193,7 +281,7 @@ WHERE rol.Nombre = N'administrador'
 INSERT INTO dbo.RolesPermisos (RolId, PermisoId)
 SELECT rol.Id, permiso.Id
 FROM dbo.Roles AS rol
-JOIN dbo.Permisos AS permiso ON permiso.Codigo IN (N'usuarios.leer', N'roles.leer')
+JOIN dbo.Permisos AS permiso ON permiso.Codigo IN (N'usuarios.leer', N'roles.leer', N'resultados.leer', N'clasificacion.leer')
 WHERE rol.Nombre = N'lectura'
   AND NOT EXISTS
   (
@@ -233,7 +321,8 @@ SELECT origen.Id, origen.Nombre, origen.Ruta, origen.Orden
 FROM (VALUES
     (N'inicio', N'Inicio', N'/inicio', 1),
     (N'administracion', N'Administración', N'/administracion', 2),
-    (N'stock', N'Stock', N'/stock', 3)
+    (N'stock', N'Stock', N'/stock', 3),
+    (N'futbol', N'F' + NCHAR(250) + N'tbol', N'/futbol', 4)
 ) AS origen(Id, Nombre, Ruta, Orden)
 WHERE NOT EXISTS (SELECT 1 FROM dbo.Menus existente WHERE existente.Id = origen.Id);
 
@@ -242,7 +331,9 @@ SELECT origen.MenuId, origen.Id, origen.Nombre, origen.Ruta, origen.Pantalla, or
 FROM (VALUES
     (N'administracion', N'usuarios', N'Usuarios', N'/administracion/usuarios', N'users', 1),
     (N'inicio', N'usuarios', N'Inicio', N'', N'index', 1),
-    (N'stock', N'discos', N'Discos', N'/stock/discos', N'discos', 1)
+    (N'stock', N'discos', N'Discos', N'/stock/discos', N'discos', 1),
+    (N'futbol', N'clasificacion', N'Clasificaci' + NCHAR(243) + N'n', N'/futbol/clasificacion', N'clasificacion', 1),
+    (N'futbol', N'resultados', N'Resultados', N'/futbol/resultados', N'resultados', 2)
 ) AS origen(MenuId, Id, Nombre, Ruta, Pantalla, Orden)
 WHERE NOT EXISTS
 (

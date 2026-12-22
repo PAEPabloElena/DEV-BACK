@@ -14,6 +14,8 @@ Solución ASP.NET Core Web API en `API Back END.slnx`, con tres proyectos .NET 1
 - `MenuController` (`/api/menu`): lee menús y submenús desde las tablas `Menus` y `MenusSub`.
 - El menú superior `Stock` expone el submenú `Discos` para la ruta `/stock/discos`.
 - `DiscosController` (`/api/discos`): CRUD de discos relacionados con usuarios. Los usuarios autenticados consultan sus propios discos; los administradores consultan todos. Solo administradores pueden crear, editar o borrar.
+- `ResultadosController` (`/api/resultados`): CRUD de partidos por competición, temporada, grupo y jornada. El permiso `resultados.leer` permite consultar; solo el rol `administrador` puede crear, importar, editar o borrar. `POST /api/resultados/importar` admite el JSON anidado de jornadas y partidos.
+- `ClasificacionController` (`/api/clasificacion`): CRUD de instantáneas de clasificación JSON, filtrables por competición, grupo y jornada. El permiso `clasificacion.leer` permite consultar; solo `administrador` puede importar, editar o borrar. Al importar una instantánea con la misma competición, grupo y jornada se actualiza la existente.
 - `Permisos` conserva los códigos registrados como políticas de autorización; roles y permisos efectivos se obtienen de la base de datos.
 - `WeatherForecast.cs` es un modelo de ejemplo; actualmente no hay un controlador de previsión meteorológica en el código fuente.
 
